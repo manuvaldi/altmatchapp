@@ -313,6 +313,15 @@ function fechaCompacta(d) {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 
+
+/** "YYYY-MM-DD" -> Date local de medianoche, o null si no se puede parsear */
+function fechaLocal(d) {
+  if (!d) return null;
+  const [y, m, dia] = d.split('-');
+  const date = new Date(y, parseInt(m) - 1, dia);
+  return isNaN(date.getTime()) ? null : date;
+}
+
 /** "2026-11-21" -> "21 nov" (mínimo: cabe en la columna estrecha de las filas) */
 function fechaCorta(d) {
   if (!d) return '—';
@@ -379,12 +388,26 @@ function renderResumen(container) {
     }
   }
 
+  // Tarjeta «Último partido» oculta desde 1 día antes del próximo partido
+  // hasta que el resultado salga — el interés (el próximo partido) ya lo cubre
+  // la tarjeta de abajo. Sin próximo partido (todo jugado), siempre visible.
+  const hideLastCard = (() => {
+    if (!nextMatch) return false;
+    const nextDate = fechaLocal(nextMatch.date);
+    if (!nextDate) return false;
+    const hideDesde = new Date(nextDate);
+    hideDesde.setDate(hideDesde.getDate() - 1);
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    return hoy >= hideDesde;
+  })();
+
   let html = '';
 
   // Último partido jugado (encima del próximo: lo más reciente primero).
   // recentMatches está en orden inverso (más reciente primero), así que es el primero.
   const lastMatch = recentMatches[0];
-  if (lastMatch && lastMatch.score) {
+  if (lastMatch && lastMatch.score && !hideLastCard) {
     const isHome = lastMatch.home.id === team.id;
     const opponent = isHome ? lastMatch.away : lastMatch.home;
     const oppTeam = findTeam(opponent.id);
@@ -790,12 +813,25 @@ function renderJornadas(container) {
     return;
   }
 
-  // Jornada por defecto: la que tiene nuestro próximo partido; si no, la última
+  // Jornada por defecto: la del último partido nuestro jugado (lo más reciente
+  // primero); si aún no hay partidos jugados, la próxima con partido nuestro
+  // pendiente; si no hay ninguna, la última.
   if (jornadaElegida === null || !rounds.some((r) => r.round === jornadaElegida)) {
-    const next = rounds.find((r) =>
-      r.matches.some((m) => (m.home.id === team.id || m.away.id === team.id) && !m.played),
-    );
-    jornadaElegida = next ? next.round : rounds.at(-1).round;
+    let playedRound = null;
+    for (let i = rounds.length - 1; i >= 0; i--) {
+      if (rounds[i].matches.some((m) => (m.home.id === team.id || m.away.id === team.id) && m.played)) {
+        playedRound = rounds[i].round;
+        break;
+      }
+    }
+    if (playedRound !== null) {
+      jornadaElegida = playedRound;
+    } else {
+      const next = rounds.find((r) =>
+        r.matches.some((m) => (m.home.id === team.id || m.away.id === team.id) && !m.played),
+      );
+      jornadaElegida = next ? next.round : rounds.at(-1).round;
+    }
   }
 
   const round = rounds.find((r) => r.round === jornadaElegida);
