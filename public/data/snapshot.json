@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-08T22:17:41.505Z",
+  "generatedAt": "2026-12-10T01:24:46.718Z",
   "season": {
     "id": "22",
     "name": "2026-2027",
@@ -2095,7 +2095,9 @@
     "delegates": [
       "BERMEJO GARCIA, JULIO"
     ],
-    "coaches": []
+    "coaches": [
+      "BERMEJO GARCIA, JULIO"
+    ]
   },
   "source": {
     "calendar": "https://www.rffm.es/competicion/calendario?temporada=22&tipojuego=2&competicion=26737926&grupo=26737940",
